@@ -69,7 +69,7 @@ export function Transitions() {
 export function PullToRefresh() {
   const { say, set } = useApp();
   const spin = useRef<HTMLDivElement>(null);
-  const st = useRef({ y0: null as number | null, d: 0, busy: false });
+  const st = useRef({ y0: null as number | null, x0: 0, axis: null as null | "x" | "y", d: 0, busy: false });
 
   useEffect(() => {
     const main = document.querySelector("main.screen") as HTMLElement | null;
@@ -86,14 +86,20 @@ export function PullToRefresh() {
     };
     const start = (e: TouchEvent) => {
       const s = st.current;
+      // Every touch starts clean: a pull whose touchend never came (iOS sends touchcancel for its own gestures) would
+      // otherwise keep blocking every later move, the page froze after many sideways swipes (owner 2026-11-22)
+      if (s.y0 !== null && !s.busy) { s.y0 = null; main.classList.add("pull-settle"); paint(0); }
+      s.x0 = e.touches[0]?.clientX ?? 0; s.axis = null;
       if (s.busy || window.scrollY > 0 || e.touches.length > 1 || document.body.style.overflow === "hidden" || document.documentElement.classList.contains("menu-open") || document.documentElement.classList.contains("gate") || e.touches[0].clientX < 24) return;
       s.y0 = e.touches[0].clientY; s.d = 0; main.classList.remove("pull-settle");
     };
     const move = (e: TouchEvent) => {
       const s = st.current;
       if (s.y0 === null) return;
-      const dy = e.touches[0].clientY - s.y0;
-      if (dy <= 0 || window.scrollY > 0) { s.y0 = null; paint(0); return; }
+      const dy = e.touches[0].clientY - s.y0, dx = Math.abs(e.touches[0].clientX - s.x0);
+      // Only a pull that is mostly downward refreshes, a sideways swipe never moves the page
+      if (!s.axis) { if (dx < 8 && Math.abs(dy) < 8) return; s.axis = dy > dx ? "y" : "x"; }
+      if (s.axis === "x" || dy <= 0 || window.scrollY > 0 || document.documentElement.classList.contains("menu-open")) { s.y0 = null; paint(0); return; }
       if (e.cancelable) e.preventDefault();
       const was = s.d;
       s.d = Math.min(110, dy * 0.45);
@@ -107,18 +113,20 @@ export function PullToRefresh() {
       main.classList.add("pull-settle");
       if (s.d < 60) { paint(0); return; }
       s.busy = true;
-      paint(62, true);
-      ghost(760);
-      await new Promise((r) => setTimeout(r, 700));
-      set("refreshedAt", new Date().toISOString());
-      paint(0);
-      s.busy = false;
-      say("Data refreshed");
+      try {
+        paint(62, true);
+        ghost(760);
+        await new Promise((r) => setTimeout(r, 700));
+        set("refreshedAt", new Date().toISOString());
+        say("Data refreshed");
+      } finally { paint(0); s.busy = false; }
     };
+    const cancel = () => { const s = st.current; if (s.y0 === null || s.busy) return; s.y0 = null; main.classList.add("pull-settle"); paint(0); };
     addEventListener("touchstart", start, { passive: true });
     addEventListener("touchmove", move, { passive: false });
     addEventListener("touchend", end);
-    return () => { removeEventListener("touchstart", start); removeEventListener("touchmove", move); removeEventListener("touchend", end); };
+    addEventListener("touchcancel", cancel);
+    return () => { removeEventListener("touchstart", start); removeEventListener("touchmove", move); removeEventListener("touchend", end); removeEventListener("touchcancel", cancel); };
   }, [say, set]);
 
   return <div ref={spin} className="ptr" aria-hidden>{Array.from({ length: 12 }, (_, i) => <span key={i} />)}</div>;
@@ -153,12 +161,12 @@ export function DeviceFrame() {
       <div className="device"><div className="device-screen"><iframe src={src} title="Risk Tool" /></div></div>
       <aside className="device-credit" aria-label="About">
         <Wordmark />
-        <p><b>Palantir design challenge</b>Lens B, make it click</p>
-        <p><b>Boris Nala</b>The Global Risk Portal, rebuilt for a phone</p>
+        <p><b>Built for the Palantir design team</b>Lens B, make it click, by Boris Nala</p>
+        <p><b>The Global Risk Portal, rebuilt for a phone</b>Demonstration data, no real client, group or value</p>
       </aside>
       <aside className="device-qr" aria-label="Open on a phone">
         {svg && <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />}
-        <p><b>Built for mobile</b>Scan to open on a phone.</p>
+        <p><b>Best on your Home Screen</b>Scan with a phone, then add it to the Home Screen.</p>
       </aside>
     </div>,
     document.body,

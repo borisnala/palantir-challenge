@@ -6,7 +6,7 @@
 import Link from "@/components/nav-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownUp, Bell, ChevronDown, Droplets, Eye, House, Search, Settings, ShieldAlert, SlidersHorizontal, UserRound, Users, X } from "lucide-react";
+import { ArrowDownUp, Bell, ChevronDown, Droplets, Eye, House, Info, Search, Settings, ShieldAlert, SlidersHorizontal, UserRound, Users, X } from "lucide-react";
 import { CLIENTS, group, hasProfile, nameOf } from "@/lib/data";
 import { Monogram, Pnl } from "./ui";
 import { ROLE_LABEL, useApp } from "./app-state";
@@ -141,10 +141,24 @@ export function Drawer() {
     const seen = () => { lastTouch.current = performance.now(); };
     addEventListener("touchstart", seen, { passive: true });
     addEventListener("touchmove", seen, { passive: true });
+    addEventListener("touchend", seen, { passive: true });
     const dog = setInterval(() => {
       if (drag.current && performance.now() - lastTouch.current > 800) drag.current = null;
       if (drag.current) { still.current = 0; return; }
       const want = drawer ? 1 : 0;
+      // Self heal (owner 2026-11-22, "back and forth, eventually it petrifies the screen"): with no finger down and
+      // the menu at rest, the page must be live again whatever the last gesture left behind. Closed means main not
+      // inert, no scroll lock, no card transform, no scrim catching taps.
+      if (performance.now() - lastTouch.current > 400 && Math.abs(x.current.x - want) <= 0.001) {
+        const root = document.documentElement, main = document.querySelector("main.screen") as HTMLElement | null;
+        if (main && main.inert !== drawer) main.inert = drawer;
+        if (root.classList.contains("menu-open") !== drawer) root.classList.toggle("menu-open", drawer);
+        if (!drawer) {
+          const stage = document.querySelector(".stage") as HTMLElement | null, scrim = document.querySelector(".stage-scrim") as HTMLElement | null;
+          if (stage && (stage.style.transform || stage.classList.contains("stage-open"))) paint();
+          if (scrim && scrim.style.pointerEvents === "auto") scrim.style.pointerEvents = "none";
+        }
+      }
       if (Math.abs(x.current.x - want) <= 0.001) { still.current = 0; return; }
       // Off its resting point: spring there, and if two checks in a row (0.5 s) find it not moving, put it there
       if (Math.abs(x.current.x - lastX.current) < 0.0005) still.current += 1; else still.current = 0;
@@ -152,14 +166,14 @@ export function Drawer() {
       x.current.target = want;
       if (still.current >= 2) { x.current.x = want; x.current.v = 0; still.current = 0; paint(); } else kick();
     }, 250);
-    return () => { clearInterval(dog); removeEventListener("touchstart", seen); removeEventListener("touchmove", seen); removeEventListener("menu-close", close); removeEventListener("touchstart", start); removeEventListener("touchmove", move); removeEventListener("touchend", end); removeEventListener("touchcancel", end); };
+    return () => { clearInterval(dog); removeEventListener("touchstart", seen); removeEventListener("touchmove", seen); removeEventListener("touchend", seen); removeEventListener("menu-close", close); removeEventListener("touchstart", start); removeEventListener("touchmove", move); removeEventListener("touchend", end); removeEventListener("touchcancel", end); };
   }, [drawer, setDrawer, kick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The menu's search finds features (lib/features.ts), never clients: Client 360 has its own search.
   const [typed, setQ] = useState<string | null>(null);
   const q = drawer ? typed : null; // closing the menu ends the search
   const found = q ? findFeatures(q) : [];
-  const openFeature = (f: Feature) => { buzz(); setQ(null); setDrawer(false); if (f.title === "About this demo") set("ui.welcome", "about"); else if (f.title === "Add to Home Screen") set("ui.welcome", "install"); else if (f.settings) set("ui.settings", f.settings); };
+  const openFeature = (f: Feature) => { buzz(); setQ(null); setDrawer(false); if (f.title === "About this build") set("ui.welcome", "about"); else if (f.title === "Add to Home Screen") set("ui.welcome", "install"); else if (f.settings) set("ui.settings", f.settings); };
 
   const badge = (href: string) => (href === "/withdrawals/" ? pending.length : href === "/alerts/" ? unread.size : 0);
 
@@ -243,7 +257,8 @@ export function Drawer() {
         );
       })()}
       </>)}
-        <p className="drawer-credit">Risk Tool · Palantir design challenge, Lens B<br />Boris Nala · Demonstration data</p>
+        <button className="drawer-item drawer-about" onClick={() => { buzz(); setDrawer(false); set("ui.welcome", "about"); }}><Info size={20} strokeWidth={1.8} /><span>About this build</span></button>
+        <p className="drawer-credit">Built for the Palantir design team, Lens B, by Boris Nala<br />Demonstration data, no real client, group or value</p>
       </div>
       <div className="drawer-foot">
         <button className="glassbtn-link drawer-me" aria-label={`Settings, ${user.name}`} onClick={() => { buzz(); set("ui.settings", true); }}>

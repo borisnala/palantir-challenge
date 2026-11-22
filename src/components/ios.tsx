@@ -6,7 +6,7 @@
 
 import Link from "@/components/nav-link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Menu, Minus, Plus, RefreshCw, Settings } from "lucide-react";
+import { Bell, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Menu, Minus, Plus, RefreshCw, Settings, Smartphone } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { commandSlot } from "./shell";
@@ -93,6 +93,7 @@ export function NavBar({ title, eyebrow, trailing, back }: {
           </>
         )}
       </header>
+      <HomeHint />
       <Sheet open={status} onClose={() => setStatus(false)} title="Data status">
         <Group header="Workload">
           <div className="usage"><span className="top"><b>Withdrawals pending</b><span className="muted">{pending.length} of {wdRows.length}</span></span><span className="hbar"><i style={{ width: `${(pending.length / Math.max(1, wdRows.length)) * 100}%` }} /></span></div>
@@ -533,5 +534,18 @@ export function Confirm({ open, title, lines, action, destructive, onCancel, onC
           onClick={() => { if (!matched) return; if (guard(need)) onConfirm(); }}>{!ok ? "Not permitted" : action}</button>
       </div>
     </Sheet>
+  );
+}
+
+/** The slim pill under the top bar (owner 2026-11-22): in a browser tab, on every screen and every visit, it says the
+ *  app is best on the Home Screen and opens the guide. It sits in the page flow, so it never covers data. CSS hides it
+ *  in the Home Screen app (html.standalone, also forced by ?standalone=1) and inside the desktop frame (html.inframe),
+ *  where the QR code beside the phone says the same. */
+export function HomeHint() {
+  const { set } = useApp();
+  return (
+    <button className="home-hint" onClick={() => { buzz(); set("ui.welcome", "install"); }}>
+      <Smartphone size={15} strokeWidth={2} aria-hidden /><span>Best on your Home Screen</span><b>How</b>
+    </button>
   );
 }

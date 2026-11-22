@@ -1,18 +1,19 @@
 "use client";
 
-// First open (owner 2026-11-20): a sheet that says what Risk Tool is and what its data is, then a sheet that shows how
-// to put it on the Home Screen, step by step, for iPhone or Android, each step with a drawing of the phone and the
-// control to tap. Shown once on this browser; Settings, About opens either again. Inside the Home Screen app the
-// second sheet is skipped, the app is already there.
+// First open (owner 2026-11-20, 2026-11-22): one sheet that says what Risk Tool is, who it was built for and what its
+// data is. Shown once on this browser (localStorage risktool-welcome, set on Continue or on close), so a reload or a
+// deep link goes straight to the screen. The Add to Home Screen sheet never follows it on its own: the slim hint under
+// the top bar (HomeHint) opens it, and the side menu's About this build opens the intro again.
 
 import { useEffect, useState } from "react";
-import { ArrowDownUp, Database, Hand, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowDownUp, Code, Database, Hand, ShieldCheck, Smartphone } from "lucide-react";
 import { useApp } from "./app-state";
 import { Group, Row, Segmented, Sheet } from "./ios";
 import { Mark } from "./brand";
 import { buzz } from "@/lib/haptics";
 
 const SEEN = "risktool-welcome";
+export const REPO = "https://github.com/borisnala/palantir-challenge";
 type OS = "ios" | "android";
 
 type Art = "dots-bottom" | "share-row" | "add-row" | "webapp" | "share-top" | "dots-top" | "add-top" | "install" | "menu-bottom" | "addto" | "homescreen" | "open";
@@ -121,26 +122,30 @@ export function Welcome() {
     return () => clearTimeout(t);
   }, []);
   const shown = asked ?? step;
-  const standalone = typeof window !== "undefined" && (matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
   const done = () => { try { localStorage.setItem(SEEN, "1"); } catch {} setStep(null); if (asked) set("ui.welcome", null); };
-  const next = () => { buzz(); if (standalone && !asked) { done(); return; } if (asked) set("ui.welcome", "install"); else setStep("install"); };
 
   return (
     <>
-      <Sheet open={shown === "about"} onClose={done} title="Risk Tool" tall>
+      <Sheet open={shown === "about"} onClose={done} title="About this build" tall>
         <div className="welcome-hero">
           <div className="gate-mark"><Mark size={56} /></div>
-          <b>Palantir design challenge</b>
+          <b>Built for the Palantir design team</b>
           <span>Lens B, make it click. By Boris Nala.</span>
         </div>
         <Group>
-          <Row icon={<Smartphone size={20} strokeWidth={1.8} />} title="The Global Risk Portal, for a phone" subtitle="B-book risk, liquidity and withdrawals, rebuilt for iPhone." chevron={false} />
-          <Row icon={<Database size={20} strokeWidth={1.8} />} title="Demonstration data" subtitle="The portal's demo set, snapshot 13 Nov 2026. No real client, group or value." chevron={false} />
+          <Row icon={<Smartphone size={20} strokeWidth={1.8} />} title="The Global Risk Portal, on a phone" subtitle="I built the Global Risk Portal alone, from scratch to deployment. Risk Tool is that portal rebuilt for iPhone, B-book risk, liquidity and withdrawals with one thumb." chevron={false} />
+          <Row icon={<Database size={20} strokeWidth={1.8} />} title="Demonstration data" subtitle="The portal's own demo set, snapshot 13 Nov 2026. No real client, group or value." chevron={false} />
           <Row icon={<ArrowDownUp size={20} strokeWidth={1.8} />} title="What it shows" subtitle="Who moved overnight, which clients cost the book, the withdrawals waiting for Risk, and each client's full profile in Client 360." chevron={false} />
           <Row icon={<ShieldCheck size={20} strokeWidth={1.8} />} title="Changes need confirmation" subtitle="Group moves, spreads and users pass a confirmation, some with a typed code. Nothing leaves the device." chevron={false} />
           <Row icon={<Hand size={20} strokeWidth={1.8} />} title="Getting around" subtitle="Swipe from the left edge for the menu, search clients from the bottom bar, the bell for alerts." chevron={false} />
         </Group>
-        <button className="btn btn-blue wide" onClick={next}>Continue</button>
+        <Group footer="Best on the Home Screen. The line under the top bar shows how.">
+          <a className="row row-link" href={REPO} target="_blank" rel="noreferrer">
+            <span className="tile-icon"><Code size={20} strokeWidth={1.8} /></span>
+            <span className="row-main"><span className="row-text"><span className="row-title">Source code on GitHub</span><span className="row-sub">github.com/borisnala/palantir-challenge</span></span></span>
+          </a>
+        </Group>
+        <button className="btn btn-blue wide" onClick={() => { buzz(); done(); }}>Continue</button>
       </Sheet>
 
       <Sheet open={shown === "install"} onClose={done} title="Add to Home Screen" tall>
@@ -155,9 +160,10 @@ export function Welcome() {
             </li>
           ))}
         </ol>
-        <p className="install-why muted">Already opened from the Home Screen, this guide does not appear.</p>
+        <p className="install-why muted">Opened from the Home Screen, the hint under the top bar goes away.</p>
         <button className="btn btn-blue wide" onClick={() => { buzz(); done(); }}>Done</button>
       </Sheet>
     </>
   );
 }
+

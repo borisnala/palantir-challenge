@@ -334,9 +334,21 @@ the screen ("Touch and drag", "Select an account" are cut). "Action required",
   over 1000 px. The app inside is the real phone layout; its address follows into the top bar. html.framed marks the
   outer page (no launch there), html.inframe the app inside (no scroll bar).
 
-## Website cloner
-This project started from JCodesMore/ai-website-cloner-template (MIT, see LICENSE). Its `/clone-website` command and
-notes are in AGENTS.md. Use it to study a site's layout for inspiration, then design our own screens. Never ship another
-company's logo, text, images or a copy of their pages.
+- Reviewer first (owner 2026-11-22, deadline 23 Nov): the intro (welcome.tsx, title About this build) says "Built for
+  the Palantir design team, Lens B, by Boris Nala", links the GitHub repo and shows once per browser (risktool-welcome,
+  set on Continue or close). It never opens Add to Home Screen by itself. In a browser tab every screen shows the slim
+  Home Screen hint under the top bar (ios.tsx HomeHint, in the page flow, never fixed), which opens the guide. The
+  Home Screen app (html.standalone, from display-mode or navigator.standalone, or ?standalone=1 for a test, ?standalone=0
+  clears it, held in sessionStorage risktool-sa) and the desktop frame's inner app hide it. The side menu foot has About
+  this build. Text only, never a Palantir logo, colour or mark.
+- Frozen screen (owner 2026-11-22, "back and forth, eventually it petrifies the screen"): device.ts starts no view
+  transition while a finger is down or moved in the last 0.3 s, while the menu is open or while one runs (it throws, so
+  React updates at once), and runs a transition's update itself if the browser has not within 0.4 s. Pull to refresh
+  decides its axis, resets on every touchstart and on touchcancel. The menu watchdog puts main inert, menu-open, the
+  card and the scrim back in line with the menu state whenever no finger is down. Stress test in the scratchpad
+  (petrify.js): 400 random swipes, taps and page changes, then the page must scroll and the menu must open.
+
+## Origin
+The scaffold came from ai-website-cloner-template (MIT, see LICENSE). Its cloning tools were removed (2026-11-22).
 
 @AGENTS.md

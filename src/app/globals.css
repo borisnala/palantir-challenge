@@ -1611,3 +1611,16 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
    attribute while the fill animation ran, so the arc began near 1 o'clock */
 .score-ring .ring-fill { transform: rotate(-90deg); transform-origin: 42px 42px; transform-box: view-box; }
 .verdict-text b { overflow-wrap: anywhere; }
+
+/* Home Screen hint (owner 2026-11-22): a slim pill in the page flow under the top bar, on every screen in a browser
+   tab. Never fixed, so it never covers data. Gone in the Home Screen app and inside the desktop frame. */
+.home-hint { display: flex; align-items: center; gap: 7px; align-self: center; margin: -10px auto -12px; height: 30px; padding: 0 6px 0 12px;
+  border-radius: 15px; background: var(--cell); box-shadow: 0 0 0 var(--hair, .5px) var(--sep); font-size: 13px; font-weight: 500; color: var(--label2); position: relative; width: max-content; max-width: 100%; }
+.home-hint::after { content: ""; position: absolute; inset: -7px -4px; }
+.home-hint b { height: 22px; padding: 0 9px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--label); color: var(--bg, #f8f7f4); font-size: 12px; font-weight: 600; }
+.home-hint:active { opacity: .6; }
+html.standalone .home-hint, html.inframe .home-hint { display: none; }
+.drawer-about { margin-top: 18px; }
+.drawer-about + .drawer-credit { margin-top: 6px; }
+.welcome-hero b { text-wrap: balance; }
+.device-credit p b { white-space: nowrap; }
