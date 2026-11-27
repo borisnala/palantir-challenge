@@ -29,6 +29,3 @@ npm run check      # lint, typecheck, build
 ## Code map
 `bash scripts/map.sh` builds a graphify map of the code (also runs when a Claude Code session starts).
 Then `graphify explain "ClientView"` shows where a component is and what it uses.
-
-## Credits
-Started from [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template) (MIT).
